@@ -32,11 +32,15 @@ class MemberPolicy
     }
 
     /**
-     * Solo admin/root editan fichas; member es lectura.
+     * Admin/root editan cualquier ficha. El miembro puede actualizar datos personales de la suya.
      */
     public function update(User $user, Member $member): bool
     {
-        return $user->canAccessAllMembers();
+        if ($user->canAccessAllMembers()) {
+            return true;
+        }
+
+        return $user->member?->id === $member->id;
     }
 
     public function delete(User $user, Member $member): bool

@@ -30,7 +30,7 @@ class UserController extends Controller
     }
 
     /**
-     * Create a user. Only root can create admin; root and admin can create member.
+     * Create a user. Root and admin can create admin or member. Root cannot be assigned via API.
      */
     public function store(Request $request, CreateUserAction $action): JsonResponse
     {
@@ -44,9 +44,6 @@ class UserController extends Controller
         ]);
 
         $role = $validated['role'] === 'user' ? 'member' : $validated['role'];
-        if ($role === 'admin' && ! $request->user()->isRoot()) {
-            return ApiResponse::error('Solo root puede crear usuarios administrador.', 403);
-        }
         $validated['role'] = $role;
         $validated['name'] = $validated['name'] ?? explode('@', $validated['email'])[0];
 

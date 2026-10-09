@@ -21,12 +21,19 @@ class UpdateMemberRequest extends FormRequest
      */
     public function rules(): array
     {
+        if ($this->user()?->isMember()) {
+            return [
+                'date_of_birth' => ['nullable', 'date', 'before:today'],
+                'gender' => ['nullable', 'string', 'in:male,female,other'],
+            ];
+        }
+
         $id = $this->route('member');
         return [
             'name' => ['sometimes', 'string', 'max:255'],
             'document_number' => ['nullable', 'string', Rule::unique('members', 'document_number')->ignore($id)],
             'email' => ['nullable', 'email', Rule::unique('members', 'email')->ignore($id)],
-            'date_of_birth' => ['nullable', 'date'],
+            'date_of_birth' => ['nullable', 'date', 'before:today'],
             'gender' => ['nullable', 'string', 'in:male,female,other'],
             'training_group' => ['nullable', 'string', 'max:50'],
         ];

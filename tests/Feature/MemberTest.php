@@ -103,6 +103,47 @@ test('update member returns 404 for non-existent id', function () {
     $response->assertStatus(404);
 });
 
+test('member can update own date of birth and gender', function () {
+    $member = Member::factory()->create(['date_of_birth' => null, 'gender' => null]);
+    $user = User::factory()->member()->create();
+    $member->update(['user_id' => $user->id]);
+    Sanctum::actingAs($user);
+
+    $this->putJson('/api/members/'.$member->id, [
+        'date_of_birth' => '1992-04-18',
+        'gender' => 'female',
+        'name' => 'No Deberia Cambiar',
+        'training_group' => 'hack',
+    ])
+        ->assertStatus(200)
+        ->assertJsonPath('data.date_of_birth', '1992-04-18')
+        ->assertJsonPath('data.gender', 'female')
+        ->assertJsonPath('data.name', $member->name);
+
+    $this->assertDatabaseHas('members', [
+        'id' => $member->id,
+        'date_of_birth' => '1992-04-18',
+        'gender' => 'female',
+        'name' => $member->name,
+    ]);
+    $this->assertDatabaseMissing('members', [
+        'id' => $member->id,
+        'training_group' => 'hack',
+    ]);
+});
+
+test('member cannot update another member date of birth', function () {
+    $own = Member::factory()->create();
+    $user = User::factory()->member()->create();
+    $own->update(['user_id' => $user->id]);
+    $other = Member::factory()->create(['date_of_birth' => '1980-01-01']);
+    Sanctum::actingAs($user);
+
+    $this->putJson('/api/members/'.$other->id, [
+        'date_of_birth' => '1999-12-31',
+    ])->assertStatus(403);
+});
+
 test('destroy member returns 404 for non-existent id', function () {
     Sanctum::actingAs(User::factory()->admin()->create());
     $response = $this->deleteJson('/api/members/00000000-0000-0000-0000-000000000000');

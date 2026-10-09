@@ -20,7 +20,7 @@ class UserPolicy
     }
 
     /**
-     * Root and admin can create users. Only root can create admin role (checked in controller).
+     * Root and admin can create users (admin or member). Root cannot be assigned via API.
      */
     public function create(User $user): bool
     {

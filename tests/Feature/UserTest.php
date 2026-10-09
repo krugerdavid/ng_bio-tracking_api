@@ -38,15 +38,38 @@ test('root can list users', function () {
     $response->assertStatus(200);
 });
 
-test('admin cannot create admin user', function () {
+test('admin can create admin user', function () {
     Sanctum::actingAs(User::factory()->admin()->create());
     $response = $this->postJson('/api/users', [
         'email' => 'admin2@example.com',
         'password' => 'password123',
         'role' => 'admin',
+        'name' => 'Segundo Admin',
     ]);
-    $response->assertStatus(403)
-        ->assertJson(['message' => 'Solo root puede crear usuarios administrador.']);
+    $response->assertStatus(201)
+        ->assertJson(['status' => 'success', 'data' => ['email' => 'admin2@example.com']]);
+    $this->assertDatabaseHas('users', ['email' => 'admin2@example.com', 'role' => 'admin']);
+});
+
+test('root can create admin user', function () {
+    Sanctum::actingAs(User::factory()->root()->create());
+    $response = $this->postJson('/api/users', [
+        'email' => 'admin-from-root@example.com',
+        'password' => 'password123',
+        'role' => 'admin',
+    ]);
+    $response->assertStatus(201);
+    $this->assertDatabaseHas('users', ['email' => 'admin-from-root@example.com', 'role' => 'admin']);
+});
+
+test('cannot create root user via api', function () {
+    Sanctum::actingAs(User::factory()->root()->create());
+    $response = $this->postJson('/api/users', [
+        'email' => 'newroot@example.com',
+        'password' => 'password123',
+        'role' => 'root',
+    ]);
+    $response->assertStatus(422)->assertJsonValidationErrors(['role']);
 });
 
 test('root can create member user', function () {

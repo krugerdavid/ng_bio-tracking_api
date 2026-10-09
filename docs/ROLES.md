@@ -6,9 +6,9 @@ Tres niveles de acceso: **root**, **admin** y **member**. Autorización con pol�
 
 | Rol     | Descripción |
 |--------|-------------|
-| **root**  | Acceso total. Solo root puede crear/editar/eliminar usuarios (admin o member). |
-| **admin** | Crear y gestionar miembros, pagos, bioimpedancia, planes. Ver audit log. No puede gestionar usuarios. |
-| **member** | Solo acceso a **sus** datos: su ficha de miembro, sus pagos, su bioimpedancia, su plan. No ve otros miembros ni audit log. |
+| **root**  | Acceso total. Puede crear/editar/eliminar usuarios (admin o member). |
+| **admin** | Crear y gestionar usuarios (admin o member), miembros, pagos, bioimpedancia, planes. Ver audit log. |
+| **member** | Acceso a **sus** datos: su ficha de miembro, sus pagos, su bioimpedancia, su plan. Puede cargar fecha de nacimiento y género. No ve otros miembros ni audit log. |
 
 ## Relación User ↔ Member
 
@@ -22,9 +22,9 @@ Tres niveles de acceso: **root**, **admin** y **member**. Autorización con pol�
 - **POST /api/users**: crear usuario con `role: admin` o `role: member`. No se puede asignar `root` por API.
 - Preferir **invite** para miembros atletas (vincula ficha + mail), no solo `POST /users`.
 
-## Acceso member (read-only)
+## Acceso member
 
-El rol **member** puede **ver** su ficha, bioimpedancia, pagos, plan y deuda. No puede crear/editar/eliminar esos recursos ni invitar.
+El rol **member** puede **ver** su ficha, bioimpedancia, pagos, plan y deuda, y **actualizar** fecha de nacimiento y género de su propia ficha. No puede crear/editar/eliminar el resto de esos recursos ni invitar.
 
 ## Cómo está implementado (DRY)
 
