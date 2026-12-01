@@ -1,25 +1,36 @@
-name: Deploy to DigitalOcean
+name: Deploy
+
+# Copiar a .github/workflows/deploy.yml de cada repo.
+# Secrets del repo (uno distinto POR REPO; la llave solo puede ejecutar 'deploy-site <sitio>'):
+#   DEPLOY_HOST         IP o dominio del droplet
+#   DEPLOY_SSH_KEY      llave privada ed25519 (la pública va en DEPLOY_PUBKEY de 10-add-site.sh)
+#   DEPLOY_KNOWN_HOSTS  salida de:  ssh-keyscan -t ed25519 <host>   (tomada UNA vez desde tu equipo)
+# No hay ssh-keyscan dentro del job: la identidad del servidor queda fijada, sin confiar en el primer contacto.
 
 on:
   push:
     branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          script: |
-            cd /var/www/ng-api
-            git pull origin main
-            composer install --no-dev --optimize-autoloader
-            php artisan migrate --force
-            php artisan config:cache
-            php artisan route:cache
-            php artisan view:cache
-            sudo supervisorctl restart 'laravel-worker:*'
+      - name: Desplegar
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # El servidor ignora el comando y ejecuta siempre 'deploy-site <sitio>' (forced command).
+          # Si composer, migrate o el worker fallan, este paso sale con error y la Action queda en rojo.
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes deploy@"$DEPLOY_HOST" deploy
